@@ -51,6 +51,13 @@ test('the watcher counts bodies and notices a spin', () => {
   assert.ok(Math.abs(sight.spin - 0.05 / (2 * Math.PI)) < 0.002, `spin ${sight.spin}`);
 });
 
+test('a dish that is half matter from edge to edge is overgrown, whatever shape the matter takes', () => {
+  // What creatures set down on top of each other can settle into: stripes over half the dish, standing still.
+  const w = 84, h = 150, bytes = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.floor(x / 6) % 2 === 0) bytes[(y * w + x) * 4] = 128;
+  assert.equal(new Watcher(w, h, 13).see(bytes, 0).doing, 'overgrowing');
+});
+
 test('mutations are small, and survive a trip through a link', () => {
   const rule = ruleOf(PUBLISHED.aquarium), rnd = random(7);
   let mutant = rule;

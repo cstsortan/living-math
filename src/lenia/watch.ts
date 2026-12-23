@@ -97,7 +97,9 @@ export class Watcher {
 
   private doing(t: number, cover: number): Doing {
     const counts = this.counts, n = counts.length, totals = this.totals;
-    if (cover > 0.62) return 'overgrowing';
+    // Overgrowth settles as stripes or spots over half the dish or more (0.50 to 0.68 of it, measured
+    // for four species); a dish of healthy creatures stays under a third.
+    if (cover > 0.4) return 'overgrowing';
     // A change in the number of creatures that has held for two looks is an event worth a few seconds.
     if (n >= 4 && counts[n - 1] === counts[n - 2] && counts[n - 2] !== counts[n - 4]) {
       const more = counts[n - 1] > counts[n - 4];
