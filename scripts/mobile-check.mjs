@@ -194,12 +194,19 @@ for (const profile of PROFILES) {
   const { width, height } = page.viewportSize();
 
   // 2. A hand in the dish: seed, feed, stir. The seed goes down half a dish away from the creature
-  // being followed, so that it lands on open water.
+  // being followed, so that it lands on open water. Another creature may be gliding through just
+  // there, and a seed set down on a creature does not add one: then a second seed goes down, a
+  // quarter of a dish from the first.
   await page.locator('.tools label', { hasText: 'Seed' }).click();
-  const calm = await living(page), [cells] = [calm.world.split('x').map(Number)];
-  const spot = [width * ((calm.sight.x / cells[0] + 0.5) % 1), height * (0.3 + 0.4 * ((calm.sight.y / cells[1] + 0.5) % 1))];
-  if (profile.context.hasTouch) await page.touchscreen.tap(...spot); else await page.mouse.click(...spot);
-  let after = (await look(page)).mass;
+  let calm, after;
+  for (const away of [0.5, 0.25]) {
+    calm = await living(page);
+    const cells = calm.world.split('x').map(Number);
+    const spot = [width * ((calm.sight.x / cells[0] + away) % 1), height * (0.3 + 0.4 * ((calm.sight.y / cells[1] + away) % 1))];
+    if (profile.context.hasTouch) await page.touchscreen.tap(...spot); else await page.mouse.click(...spot);
+    after = (await look(page)).mass;
+    if (after > calm.sight.mass * 1.1) break;
+  }
   if (!(after > calm.sight.mass * 1.1)) fail('seed', `seeding did not add a creature (${calm.sight.mass.toFixed(0)} to ${after.toFixed(0)})`);
   await shot(page, 'seed');
   await page.locator('.tools label', { hasText: 'Feed' }).click();
