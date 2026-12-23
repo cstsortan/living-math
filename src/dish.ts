@@ -44,8 +44,8 @@ export class Dish {
 
   constructor(backend: Backend) { this.backend = backend; }
 
-  /** A fresh world for a window of this size (CSS pixels). */
-  start(species: Published, seed: number, width: number, height: number, rule?: Rule): void {
+  /** A fresh world for a window of this size (CSS pixels), with at most `most` creatures in it. */
+  start(species: Published, seed: number, width: number, height: number, rule?: Rule, most = 7): void {
     const { R, w, h } = layout(width, height);
     this.species = species; this.R = R; this.w = w; this.h = h;
     this.rule = { ...(rule ?? ruleOf(species)), R };
@@ -56,7 +56,7 @@ export class Dish {
     // Scatter creatures: as many as have room, each turned its own way.
     const rnd = random(seed), bytes = new Uint8Array(w * h * 4);
     const room = Math.max(this.body.w, this.body.h) * 1.9 + R;
-    const count = Math.max(1, Math.min(7, Math.round((w * h) / (room * room * 2.2))));
+    const count = Math.max(1, Math.min(most, Math.round((w * h) / (room * room * 2.2))));
     const placed: [number, number][] = [];
     for (let tries = 0; placed.length < count && tries < 200; tries++) {
       const x = rnd() * w, y = rnd() * h;

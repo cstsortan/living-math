@@ -3,11 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Living mathematics</title>
-<style>html,body{margin:0;height:100%;background:#04080c}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+<title>Living mathematics: creatures from one equation</title>
+<meta name="description" content="Lenia, a smooth Game of Life, running on your graphics card. Published creatures glide, spin, pulse and give birth. Stir them, feed them, mutate them, share what you find.">
+<meta name="theme-color" content="#03090d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Living mathematics">
+<meta property="og:description" content="Creatures that glide, spin, pulse and give birth, out of one equation. Lenia on your graphics card.">
+<meta property="og:url" content="https://living-math.tsortanidis.app/">
+<meta property="og:image" content="https://living-math.tsortanidis.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script defer src="https://umami-837106632898.us-central1.run.app/app.js" data-website-id="861f0175-8767-4b7e-baad-69992c93e601" data-domains="living-math.tsortanidis.app"></script>
 </head>
 <body>
-<canvas id="dish"></canvas>
+<canvas id="dish" aria-label="A dish of living creatures. Touch it to stir, feed or seed."></canvas>
+
+<header class="top">
+  <button id="label" class="label" aria-haspopup="dialog" aria-describedby="doing">
+    <span class="name" id="name">Orbium unicaudatus</span>
+    <span class="variant" id="variant" hidden></span>
+    <span class="doing" id="doing" aria-live="polite">Waking up.</span>
+    <span class="visually-hidden">Choose another creature</span>
+  </button>
+  <button id="how" class="glass round" aria-haspopup="dialog" aria-label="How it works">?</button>
+</header>
+
+<p id="hint" class="hint">Drag to stir the water.</p>
+
+<footer class="bar">
+  <fieldset class="tools">
+    <legend class="visually-hidden">What a touch does</legend>
+    <label><input type="radio" name="tool" value="stir" checked><span>Stir</span></label>
+    <label><input type="radio" name="tool" value="feed"><span>Feed</span></label>
+    <label><input type="radio" name="tool" value="seed"><span>Seed</span></label>
+  </fieldset>
+  <button id="mutate" class="glass">Mutate</button>
+  <button id="share" class="glass" aria-haspopup="dialog">Share</button>
+</footer>
+
+<div id="unsupported" class="unsupported" hidden>
+  <h1>This needs a graphics card the browser can use</h1>
+  <p>The creatures are computed with WebGPU or WebGL2, and this browser offers neither. A current Chrome, Safari, Firefox or Edge will run it, on a phone as well.</p>
+</div>
+
+<dialog id="box-sheet" class="sheet" aria-labelledby="box-title">
+  <div class="sheet-head">
+    <h2 id="box-title">Slide box</h2>
+    <button class="close" data-close>Close</button>
+  </div>
+  <p class="lead">Every one of these is a published creature. Pick a slide to put it in the dish.</p>
+  <ul id="slides" class="slides"></ul>
+</dialog>
+
+<dialog id="share-sheet" class="sheet" aria-labelledby="share-title">
+  <div class="sheet-head">
+    <h2 id="share-title">Share</h2>
+    <button class="close" data-close>Close</button>
+  </div>
+  <div class="share">
+    <canvas id="card" class="card" width="1080" height="1920" aria-label="A picture of the dish with the creature's name"></canvas>
+    <div class="share-actions">
+      <button id="share-picture" class="ink">Share picture</button>
+      <button id="share-link" class="line">Share link</button>
+      <p id="share-note" class="note" aria-live="polite">The link opens this creature with these numbers, laid out the same way.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="how-sheet" class="sheet" aria-labelledby="how-title">
+  <div class="sheet-head">
+    <h2 id="how-title">How it works</h2>
+    <button class="close" data-close>Close</button>
+  </div>
+  <div class="prose">
+    <p>Every creature here is the same short rule, run on your graphics card. Nobody drew them and nothing steers them.</p>
+
+    <h3>The rule</h3>
+    <p>The dish is a grid of cells. Each holds a number from 0, empty, to 1, full. Many times a second every cell looks at its surroundings through a ring-shaped window, the kernel, and adds up what it sees. If the sum is close to a preferred value, the cell grows. If not, it shrinks.</p>
+    <p class="equation" aria-label="A becomes A plus delta t times G of K convolved with A, clipped to between 0 and 1">A &larr; clip( A + &Delta;t &middot; G( K &lowast; A ) )</p>
+    <figure class="plots">
+      <canvas id="plot-kernel" width="560" height="260" aria-label="The kernel: how much each distance counts"></canvas>
+      <canvas id="plot-growth" width="560" height="260" aria-label="The growth function: growth for each neighbourhood sum"></canvas>
+      <figcaption id="plot-caption"></figcaption>
+    </figure>
+    <p>That is Lenia, found by Bert Wang-Chak Chan in 2018 as a smooth version of Conway's Game of Life. The glider gun and Tessellatium use its extension: several kernels at once and three kinds of matter, each feeding the others.</p>
+
+    <h3>What is real</h3>
+    <ul>
+      <li>The rule and its kernel and growth functions are the ones in Chan's published programs.</li>
+      <li>Every creature in the slide box is a published one. Its cells and its numbers are copied from Chan's species list and from the OpenLenia tutorial, not made up here.</li>
+      <li>The arithmetic is checked. A plain version of the rule matches a run of the published update step for step, and both graphics paths, WebGPU and WebGL2, are held to that.</li>
+      <li>What the label says a creature is doing is measured from the cells: bodies are counted, and the one being followed is timed for speed, turning, spin and pulse.</li>
+    </ul>
+
+    <h3>What is simplified</h3>
+    <ul>
+      <li>Cells are 16-bit numbers on the graphics card where the original uses 64. The rule is chaotic, so two devices drift apart after a while. The creatures do not mind.</li>
+      <li>Creatures are resized for your screen: a kernel radius of 13 cells on a phone, 20 on a large display, where they were published at 13 to 28. Lenia is built to be free of scale and each creature was tested at both sizes, but a resized creature is a close copy, not the original.</li>
+      <li>The dish wraps around: what leaves on one side returns on the other.</li>
+      <li>Stirring and feeding are not part of Lenia. Stirring drags the cells with your finger and feeding adds matter. They are a hand in the dish.</li>
+      <li>A mutation nudges the preferred value and its tolerance (&mu; and &sigma;) of every kernel by a few percent. Most mutants dissolve or overgrow, and the app goes back. The ones that hold their shape are true solutions of the rule under new numbers, but nobody has named them and the app does not know if they appear in the literature.</li>
+      <li>A link carries the creature, its numbers and the layout of the dish, not the cells. A mutant is regrown from the published creature under its new numbers, which usually works and sometimes does not.</li>
+      <li>Lenia has no colour. Here brightness is the cell's value, the glow around a body is the neighbourhood sum, and a warm tint marks where cells are growing. The wet look is lighting on the slope of the values.</li>
+    </ul>
+
+    <h3>Credits</h3>
+    <ul class="credits">
+      <li>Bert Wang-Chak Chan, <cite>Lenia: Biology of Artificial Life</cite>, Complex Systems 28(3), 2019. <a href="https://arxiv.org/abs/1812.05433" rel="noopener">arXiv:1812.05433</a></li>
+      <li>Bert Wang-Chak Chan, <cite>Lenia and Expanded Universe</cite>, ALIFE 2020. <a href="https://arxiv.org/abs/2005.03742" rel="noopener">arXiv:2005.03742</a></li>
+      <li>The creatures: <a href="https://github.com/Chakazul/Lenia" rel="noopener">Chakazul/Lenia</a> (animals.json) and the <a href="https://github.com/OpenLenia/Lenia-Tutorial" rel="noopener">OpenLenia tutorial</a>, both under the MIT licence.</li>
+      <li>Typefaces: Alegreya and Alegreya Sans by Juan Pablo del Peral, Huerta Tipogr&aacute;fica.</li>
+      <li>The app is open source: <a href="https://github.com/cstsortan/living-math" rel="noopener">github.com/cstsortan/living-math</a>. <a href="/third-party-notices.txt">Notices</a>.</li>
+      <li>Made by Christos Tsortanidis, who builds <a href="https://tsortanidis.app" rel="noopener">a new app almost every day</a>.</li>
+    </ul>
+  </div>
+</dialog>
+
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

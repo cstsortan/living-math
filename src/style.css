@@ -1,0 +1,241 @@
+/* A microscope slide: dark water, one paper label, controls etched in glass. */
+
+/* The same sans with lining figures, for numbers drawn on a canvas, where CSS cannot ask for them. */
+@font-face {
+  font-family: 'Alegreya Sans Figures';
+  src: url('../node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2') format('woff2');
+  font-weight: 400; font-display: swap; font-feature-settings: 'lnum';
+}
+
+:root {
+  --abyss: #03090d;
+  --paper: #e8ece6;
+  --ink: #13202a;
+  --ink-soft: #3d4a52;
+  --glass: rgba(8, 22, 28, 0.58);
+  --etch: rgba(220, 235, 235, 0.24);
+  --pale: #e8ece6;
+  /* The colour of the creature in the dish, set by the app. */
+  --pigment: #0f6f78;
+  --serif: 'Alegreya Variable', 'Alegreya', Georgia, serif;
+  --sans: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
+  --edge: 14px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--abyss);
+  color: var(--pale);
+  font: 500 17px/1.3 var(--sans);
+  font-variant-numeric: lining-nums;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--pale); outline-offset: 3px; }
+.sheet :focus-visible { outline-color: var(--ink); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+#dish {
+  position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+
+/* ---- The top: the label, and the way to the explanation ---- */
+
+.top {
+  position: fixed; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: calc(var(--edge) + env(safe-area-inset-top)) calc(var(--edge) + env(safe-area-inset-right)) 0 calc(var(--edge) + env(safe-area-inset-left));
+  pointer-events: none;
+}
+.top > * { pointer-events: auto; }
+
+/* A slide label: paper with cut corners and a printed frame in the specimen's colour. */
+.label {
+  --cut: 9px;
+  position: relative;
+  display: grid; gap: 3px;
+  min-width: 0; max-width: min(100%, 21rem); min-height: 44px;
+  padding: 12px 40px 12px 16px;
+  border: 0; text-align: left;
+  background: var(--paper); color: var(--ink);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  transform: rotate(-0.7deg); transform-origin: 20% 50%;
+}
+.label::before {
+  content: ''; position: absolute; inset: 4px; pointer-events: none;
+  border: 1.5px solid var(--pigment);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+/* A small chevron: the label opens. */
+.label::after {
+  content: ''; position: absolute; right: 18px; top: 22px; width: 9px; height: 9px;
+  border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg);
+}
+.name { font: italic 600 1.5rem/1.05 var(--serif); letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.variant { font: italic 400 1rem/1.2 var(--serif); color: var(--ink-soft); }
+.doing { font: 500 1rem/1.25 var(--sans); color: var(--ink-soft); min-height: 1.25em; }
+
+.glass {
+  min-width: 44px; min-height: 48px; padding: 0 16px;
+  border: 1px solid var(--etch); border-radius: 4px;
+  background: var(--glass); color: var(--pale);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font: 500 1.0625rem/1 var(--sans); letter-spacing: 0.01em;
+}
+.glass:active { background: rgba(220, 235, 235, 0.2); }
+.glass:disabled { opacity: 0.5; cursor: default; }
+.round { width: 48px; padding: 0; border-radius: 50%; font: 600 1.25rem/1 var(--serif); flex: none; }
+
+/* ---- The bottom: what a touch does, and the two things to do ---- */
+
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 calc(var(--edge) + env(safe-area-inset-right)) calc(var(--edge) + env(safe-area-inset-bottom)) calc(var(--edge) + env(safe-area-inset-left));
+  pointer-events: none;
+}
+.bar > * { pointer-events: auto; }
+
+.tools {
+  display: flex; margin: 0 auto 0 0; padding: 3px; min-width: 0;
+  border: 1px solid var(--etch); border-radius: 4px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.tools label { position: relative; display: block; cursor: pointer; }
+.tools input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tools span {
+  display: grid; place-items: center; min-width: 52px; min-height: 42px; padding: 0 12px;
+  border-radius: 2px; font: 500 1.0625rem/1 var(--sans); letter-spacing: 0.01em;
+}
+.tools input:checked + span { background: var(--paper); color: var(--ink); }
+.tools input:focus-visible + span { outline: 2px solid var(--pale); outline-offset: 3px; }
+
+.hint {
+  position: fixed; left: 0; right: 0;
+  bottom: calc(var(--edge) + 62px + env(safe-area-inset-bottom));
+  margin: 0; padding: 0 calc(var(--edge) + 4px + env(safe-area-inset-left));
+  font: italic 400 1.0625rem/1.3 var(--serif); color: var(--pale);
+  text-shadow: 0 1px 8px var(--abyss), 0 0 2px var(--abyss);
+  pointer-events: none; transition: opacity 0.6s;
+}
+.hint[data-gone] { opacity: 0; }
+
+.unsupported { position: fixed; inset: 0; display: grid; align-content: center; gap: 12px; padding: 32px; max-width: 34rem; }
+.unsupported[hidden] { display: none; }
+.unsupported h1 { margin: 0; font: italic 600 1.75rem/1.1 var(--serif); }
+.unsupported p { margin: 0; font-size: 1.0625rem; line-height: 1.45; }
+
+/* ---- Sheets: larger pieces of the same paper ---- */
+
+.sheet {
+  width: 100%; max-width: 38rem; max-height: min(88dvh, 100dvh - 24px);
+  margin: auto auto 0; padding: 0 0 env(safe-area-inset-bottom);
+  border: 0; border-radius: 6px 6px 0 0;
+  background: var(--paper); color: var(--ink); color-scheme: light;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.sheet::backdrop { background: rgba(3, 9, 13, 0.55); }
+.sheet[open] { animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+
+.sheet-head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 12px 8px 20px;
+  background: var(--paper); border-bottom: 1.5px solid var(--pigment);
+}
+.sheet h2 { margin: 0; font: italic 600 1.625rem/1.1 var(--serif); }
+.close {
+  min-width: 64px; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: 4px; background: none; color: var(--ink);
+  font: 500 1.0625rem/1 var(--sans); text-decoration: underline; text-underline-offset: 3px;
+}
+.lead { margin: 14px 20px 4px; font: 400 1.0625rem/1.4 var(--serif); color: var(--ink-soft); }
+
+/* The slide box: each creature on its own glass slide, window on the left, label on the right. */
+.slides { list-style: none; margin: 0; padding: 10px 12px 16px; display: grid; gap: 8px; }
+.slide {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: stretch; gap: 0;
+  width: 100%; min-height: 84px; padding: 0;
+  border: 1px solid rgba(19, 32, 42, 0.28); border-radius: 3px;
+  background: linear-gradient(180deg, #f6f8f4, #dfe5df); color: var(--ink); text-align: left;
+}
+.slide canvas { width: 84px; height: 100%; min-height: 84px; display: block; background: var(--abyss); border-radius: 2px 0 0 2px; }
+.slide-text { display: grid; align-content: center; gap: 3px; padding: 10px 14px; min-width: 0; border-left: 3px solid var(--slide-pigment, var(--ink)); }
+.slide-name { font: italic 600 1.25rem/1.1 var(--serif); }
+.slide-note { font: 400 1rem/1.3 var(--sans); color: var(--ink-soft); }
+.slide[aria-current='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.slide[aria-current='true'] .slide-name::after { content: ' (in the dish)'; font: 500 0.9375rem/1 var(--sans); font-style: normal; color: var(--ink-soft); }
+
+.share { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px 20px 20px; justify-items: center; }
+.card { display: block; height: min(46dvh, 30rem); width: auto; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 3px; background: var(--abyss); }
+.share-actions { display: grid; gap: 8px; width: 100%; max-width: 24rem; }
+.ink, .line {
+  min-height: 50px; padding: 0 18px; border-radius: 4px;
+  font: 600 1.0625rem/1 var(--sans); letter-spacing: 0.01em;
+}
+.ink { border: 0; background: var(--ink); color: var(--paper); }
+.line { border: 1.5px solid var(--ink); background: none; color: var(--ink); }
+.ink:disabled, .line:disabled { opacity: 0.55; cursor: default; }
+.note { margin: 2px 0 0; font: 400 1rem/1.35 var(--sans); color: var(--ink-soft); min-height: 2.7em; }
+
+.prose { padding: 14px 20px 28px; font: 400 1.125rem/1.5 var(--serif); }
+.prose p { margin: 0 0 0.85em; max-width: 34rem; }
+.prose h3 { margin: 1.5em 0 0.35em; font: italic 600 1.3125rem/1.15 var(--serif); }
+.prose ul { margin: 0 0 0.85em; padding-left: 1.15em; max-width: 34rem; }
+.prose li { margin-bottom: 0.5em; }
+.prose a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.equation { font: italic 500 1.3125rem/1.3 var(--serif); padding: 4px 0 4px 14px; border-left: 3px solid var(--pigment); }
+.plots { margin: 0 0 1em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 34rem; }
+.plots canvas { width: 100%; height: auto; display: block; background: var(--abyss); border-radius: 3px; }
+.plots figcaption { grid-column: 1 / -1; font: 400 1rem/1.35 var(--sans); color: var(--ink-soft); }
+.credits { list-style: none; padding-left: 0; font-size: 1.0625rem; }
+
+/* ---- Wider and shorter windows ---- */
+
+@media (min-width: 720px) {
+  :root { --edge: 22px; }
+  .sheet { margin: auto; border-radius: 6px; max-height: min(86dvh, 52rem); }
+  .name { font-size: 1.75rem; }
+  .slides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .share { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; }
+  .card { height: min(60dvh, 34rem); }
+}
+
+/* A phone on its side: little height, so the sheets use all of it and the share sheet goes sideways. */
+@media (max-height: 520px) {
+  :root { --edge: 10px; }
+  .sheet { max-height: calc(100dvh - 8px); }
+  .label { padding-top: 9px; padding-bottom: 9px; }
+  .label::after { top: 18px; }
+  .name { font-size: 1.3125rem; }
+  .share { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; }
+  .card { height: min(64dvh, 30rem); }
+  .slides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hint { bottom: calc(var(--edge) + 58px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 374px) {
+  .bar { gap: 6px; }
+  .tools span { min-width: 48px; padding: 0 9px; }
+  .glass { padding: 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] { animation: none; }
+  .hint { transition: none; }
+}
