@@ -1,0 +1,23 @@
+{
+  "name": "living-math",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lenia on your GPU: creatures that glide, spin, pulse and give birth, out of one equation.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && cp THIRD_PARTY_NOTICES dist/third-party-notices.txt",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:gpu": "node scripts/gpu-check.mjs",
+    "check:mobile": "node scripts/mobile-check.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@webgpu/types": "^0.1.74",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
