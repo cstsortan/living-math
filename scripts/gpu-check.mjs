@@ -1,5 +1,5 @@
 // Holds both GPU paths to the CPU reference, and checks every creature of the gallery lives on
-// them. WebGPU runs in Chromium; WebGL2 in WebKit (the engine of every iPhone browser) and Chromium.
+// them, in Chromium and in WebKit (the engine of every iPhone browser).
 //   npm run test:gpu
 import { chromium, webkit } from 'playwright';
 import { createServer } from 'vite';
@@ -11,6 +11,7 @@ const base = server.resolvedUrls.local[0];
 const runs = [
   { engine: 'chromium', backend: 'webgpu', launch: () => chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=metal'] }) },
   { engine: 'chromium', backend: 'webgl2', launch: () => chromium.launch({ channel: 'chromium', args: ['--enable-gpu', '--use-angle=metal'] }) },
+  { engine: 'webkit', backend: 'webgpu', launch: () => webkit.launch() },
   { engine: 'webkit', backend: 'webgl2', launch: () => webkit.launch() },
 ];
 

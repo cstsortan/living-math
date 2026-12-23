@@ -167,7 +167,9 @@ fn paint(suv: vec2f) -> vec4f {
   // How much body there is here, and what colour it is.
   let body: f32 = clamp(c.r + c.g + c.b, 0.0, 1.0);
   let ramp: vec3f = mix(mix(u.ink[0].rgb, u.ink[1].rgb, smoothstep(0.05, 0.55, body)), u.ink[2].rgb, smoothstep(0.5, 1.0, body));
-  let mixed: vec3f = (c.r * u.ink[0].rgb + c.g * u.ink[1].rgb + c.b * u.ink[2].rgb) / max(c.r + c.g + c.b, 0.001);
+  // Several kinds of matter: the commonest one here gives most of the colour, so mixtures do not go grey.
+  let share: vec3f = c.rgb * c.rgb;
+  let mixed: vec3f = (share.r * u.ink[0].rgb + share.g * u.ink[1].rgb + share.b * u.ink[2].rgb) / max(share.r + share.g + share.b, 0.0001);
   let pigment: vec3f = mix(ramp, mixed, many);
 
   // Shape: the cells are a height, and the height has a slope.

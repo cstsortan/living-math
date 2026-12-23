@@ -21,7 +21,7 @@ export interface Sight {
   spin: number;
 }
 
-interface Body { mass: number; x: number; y: number; size: number }
+interface Body { mass: number; x: number; y: number; size: number; area: number }
 
 /** Shortest way from a to b on a ring. */
 const along = (a: number, b: number, size: number) => ((b - a + size * 1.5) % size) - size / 2;
@@ -56,7 +56,7 @@ export class Watcher {
     const bodies = this.bodies(bytes);
     const creatures = bodies.filter((b) => b.mass >= 0.06 * this.R * this.R);
     const mass = bodies.reduce((sum, b) => sum + b.mass, 0);
-    const cover = bodies.reduce((sum, b) => sum + b.size * b.size * Math.PI, 0) / (this.w * this.h);
+    const cover = bodies.reduce((sum, b) => sum + b.area, 0);
     this.counts.push(creatures.length); this.totals.push(mass);
     if (this.counts.length > 12) { this.counts.shift(); this.totals.shift(); }
 
@@ -96,7 +96,7 @@ export class Watcher {
 
   private doing(t: number, cover: number): Doing {
     const counts = this.counts, n = counts.length, totals = this.totals;
-    if (cover > 0.45) return 'overgrowing';
+    if (cover > 0.62) return 'overgrowing';
     // A change in the number of creatures that has held for two looks is an event worth a few seconds.
     if (n >= 4 && counts[n - 1] === counts[n - 2] && counts[n - 2] !== counts[n - 4]) {
       const more = counts[n - 1] > counts[n - 4];
@@ -147,7 +147,7 @@ export class Watcher {
       let spread = 0;
       for (let i = 0; i < cells.length; i += 3) spread += cells[i + 2] * ((cells[i] - cx) ** 2 + (cells[i + 1] - cy) ** 2);
       bodies.push({
-        mass,
+        mass, area: cells.length / 3 / grid.length,
         x: ((((cx + 0.5) * block) % w) + w) % w, y: ((((cy + 0.5) * block) % h) + h) % h,
         size: Math.max(block, 1.6 * Math.sqrt(spread / mass) * block),
       });

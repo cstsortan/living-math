@@ -13,13 +13,13 @@ function normal(rnd: () => number): number {
  * smaller change of its own for each kernel moves across.
  */
 export function mutate(rule: Rule, rnd: () => number, strength = 1): Rule {
-  const shared = normal(rnd) * 0.035 * strength;
+  const shared = normal(rnd) * 0.09 * strength;
   return {
     ...rule,
     kernels: rule.kernels.map((k) => ({
       ...k,
-      m: k.m * Math.exp(shared + normal(rnd) * 0.006 * strength),
-      s: k.s * Math.exp(shared * 0.8 + normal(rnd) * 0.02 * strength),
+      m: k.m * Math.exp(shared + normal(rnd) * 0.015 * strength),
+      s: k.s * Math.exp(shared * 0.8 + normal(rnd) * 0.05 * strength),
     })),
   };
 }
