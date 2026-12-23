@@ -37,8 +37,6 @@ export interface Rule {
   channels: number;
   /** Channels that move towards a target instead of growing ("asymptotic update"). */
   target?: boolean[];
-  /** Squash the state with a sigmoid instead of clipping it to 0..1. */
-  soft?: boolean;
 }
 
 export const MAX_KERNELS = 16;

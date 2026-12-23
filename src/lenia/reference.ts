@@ -60,7 +60,7 @@ export function step(world: World, rule: Rule): World {
       });
       for (let c = 0; c < world.a.length; c++) {
         const v = world.a[c][at] + dt * grow[c];
-        next.a[c][at] = rule.soft ? 1 / (1 + Math.exp(-4 * (v - 0.5))) : Math.min(1, Math.max(0, v));
+        next.a[c][at] = Math.min(1, Math.max(0, v));
       }
     }
   }

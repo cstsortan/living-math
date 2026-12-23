@@ -16,7 +16,6 @@ export interface Published {
   /** The kernel and growth shapes of the program it was published with. */
   functions: 'poly' | 'bell';
   target?: boolean[];
-  soft?: boolean;
   kernels: { b: string; m: number; s: number; h: number; r: number; c0: number; c1: number }[];
   cells: string[];
 }
@@ -27,7 +26,7 @@ export function ruleOf(p: Published): Rule {
     core: p.functions, growth: p.functions === 'poly' ? 'poly' : 'gauss',
     kernels: p.kernels.map((k) => ({ ...k, b: fractions(k.b) })),
     channels: p.cells.length,
-    target: p.target, soft: p.soft,
+    target: p.target,
   };
 }
 
