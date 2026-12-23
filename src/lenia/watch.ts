@@ -12,10 +12,11 @@ export interface Sight {
   /** Total matter, in cells, and the share of the world that has some. */
   mass: number;
   cover: number;
-  /** The creature being followed: centre and rough radius in cells. */
+  /** The creature being followed: centre and rough radius in cells, and its own matter. */
   x: number;
   y: number;
   size: number;
+  body: number;
   /** Its speed in kernel radii per unit of time, and its spin in turns per unit of time. */
   speed: number;
   spin: number;
@@ -62,7 +63,7 @@ export class Watcher {
 
     if (!creatures.length) {
       this.last = null;
-      return { alive: 0, doing: 'gone', mass, cover, x: this.w / 2, y: this.h / 2, size: this.R, speed: 0, spin: 0 };
+      return { alive: 0, doing: 'gone', mass, cover, x: this.w / 2, y: this.h / 2, size: this.R, body: 0, speed: 0, spin: 0 };
     }
     // Keep following the same creature: the one nearest to where the last one was heading.
     const far = (b: Body) => (this.last ? Math.hypot(along(this.last.body.x, b.x, this.w), along(this.last.body.y, b.y, this.h)) : 0);
@@ -91,7 +92,7 @@ export class Watcher {
     this.masses.push(body.mass);
     if (this.masses.length > 16) this.masses.shift();
 
-    return { alive: creatures.length, doing: this.doing(t, cover), mass, cover, x: body.x, y: body.y, size: body.size, speed: this.speed, spin: this.spin };
+    return { alive: creatures.length, doing: this.doing(t, cover), mass, cover, x: body.x, y: body.y, size: body.size, body: body.mass, speed: this.speed, spin: this.spin };
   }
 
   private doing(t: number, cover: number): Doing {

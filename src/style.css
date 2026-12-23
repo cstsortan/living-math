@@ -89,7 +89,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .doing { font: 500 1rem/1.25 var(--sans); color: var(--ink-soft); min-height: 1.25em; }
 
 .glass {
-  min-width: 44px; min-height: 48px; padding: 0 16px;
+  min-width: 44px; min-height: 52px; padding: 0 16px;
   border: 1px solid var(--etch); border-radius: 4px;
   background: var(--glass); color: var(--pale);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -97,7 +97,7 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 .glass:active { background: rgba(220, 235, 235, 0.2); }
 .glass:disabled { opacity: 0.5; cursor: default; }
-.round { width: 48px; padding: 0; border-radius: 50%; font: 600 1.25rem/1 var(--serif); flex: none; }
+.round { width: 52px; padding: 0; border-radius: 50%; font: 600 1.25rem/1 var(--serif); flex: none; }
 
 /* ---- The bottom: what a touch does, and the two things to do ---- */
 
@@ -118,7 +118,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .tools label { position: relative; display: block; cursor: pointer; }
 .tools input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tools span {
-  display: grid; place-items: center; min-width: 52px; min-height: 42px; padding: 0 12px;
+  display: grid; place-items: center; min-width: 52px; min-height: 44px; padding: 0 12px;
   border-radius: 2px; font: 500 1.0625rem/1 var(--sans); letter-spacing: 0.01em;
 }
 .tools input:checked + span { background: var(--paper); color: var(--ink); }
@@ -126,7 +126,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
 .hint {
   position: fixed; left: 0; right: 0;
-  bottom: calc(var(--edge) + 62px + env(safe-area-inset-bottom));
+  bottom: calc(var(--edge) + 64px + env(safe-area-inset-bottom));
   margin: 0; padding: 0 calc(var(--edge) + 4px + env(safe-area-inset-left));
   font: italic 400 1.0625rem/1.3 var(--serif); color: var(--pale);
   text-shadow: 0 1px 8px var(--abyss), 0 0 2px var(--abyss);
@@ -200,8 +200,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .prose li { margin-bottom: 0.5em; }
 .prose a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .equation { font: italic 500 1.3125rem/1.3 var(--serif); padding: 4px 0 4px 14px; border-left: 3px solid var(--pigment); }
-.plots { margin: 0 0 1em; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 34rem; }
-.plots canvas { width: 100%; height: auto; display: block; background: var(--abyss); border-radius: 3px; }
+.plots { margin: 0 0 1em; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 34rem; }
+.plots canvas { width: 100%; aspect-ratio: 2; display: block; background: var(--abyss); border-radius: 3px; }
 .plots figcaption { grid-column: 1 / -1; font: 400 1rem/1.35 var(--sans); color: var(--ink-soft); }
 .credits { list-style: none; padding-left: 0; font-size: 1.0625rem; }
 
@@ -212,6 +212,7 @@ button { cursor: pointer; touch-action: manipulation; }
   .sheet { margin: auto; border-radius: 6px; max-height: min(86dvh, 52rem); }
   .name { font-size: 1.75rem; }
   .slides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .share { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; }
   .card { height: min(60dvh, 34rem); }
 }
@@ -226,7 +227,7 @@ button { cursor: pointer; touch-action: manipulation; }
   .share { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; }
   .card { height: min(64dvh, 30rem); }
   .slides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hint { bottom: calc(var(--edge) + 58px + env(safe-area-inset-bottom)); }
+  .hint { bottom: calc(var(--edge) + 60px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 374px) {

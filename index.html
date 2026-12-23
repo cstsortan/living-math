@@ -84,28 +84,28 @@
     <p>The dish is a grid of cells. Each holds a number from 0, empty, to 1, full. Many times a second every cell looks at its surroundings through a ring-shaped window, the kernel, and adds up what it sees. If the sum is close to a preferred value, the cell grows. If not, it shrinks.</p>
     <p class="equation" aria-label="A becomes A plus delta t times G of K convolved with A, clipped to between 0 and 1">A &larr; clip( A + &Delta;t &middot; G( K &lowast; A ) )</p>
     <figure class="plots">
-      <canvas id="plot-kernel" width="560" height="260" aria-label="The kernel: how much each distance counts"></canvas>
-      <canvas id="plot-growth" width="560" height="260" aria-label="The growth function: growth for each neighbourhood sum"></canvas>
+      <canvas id="plot-kernel" aria-label="The kernel: how much each distance counts"></canvas>
+      <canvas id="plot-growth" aria-label="The growth function: growth for each neighbourhood sum"></canvas>
       <figcaption id="plot-caption"></figcaption>
     </figure>
-    <p>That is Lenia, found by Bert Wang-Chak Chan in 2018 as a smooth version of Conway's Game of Life. The glider gun and Tessellatium use its extension: several kernels at once and three kinds of matter, each feeding the others.</p>
+    <p>That is Lenia, published by Bert Wang-Chak Chan in 2018 as a smooth version of Conway's Game of Life. The glider gun and Tessellatium use its extension: several kernels at once and three kinds of matter, each feeding the others.</p>
 
     <h3>What is real</h3>
     <ul>
       <li>The rule and its kernel and growth functions are the ones in Chan's published programs.</li>
       <li>Every creature in the slide box is a published one. Its cells and its numbers are copied from Chan's species list and from the OpenLenia tutorial, not made up here.</li>
-      <li>The arithmetic is checked. A plain version of the rule matches a run of the published update step for step, and both graphics paths, WebGPU and WebGL2, are held to that.</li>
+      <li>The arithmetic is checked. A plain version of the rule is compared, step for step, with the same update written out the way the published program computes it. Both graphics paths, WebGPU and WebGL2, are compared with that plain version.</li>
       <li>What the label says a creature is doing is measured from the cells: bodies are counted, and the one being followed is timed for speed, turning, spin and pulse.</li>
     </ul>
 
     <h3>What is simplified</h3>
     <ul>
       <li>Cells are 16-bit numbers on the graphics card where the original uses 64. The rule is chaotic, so two devices drift apart after a while. The creatures do not mind.</li>
-      <li>Creatures are resized for your screen: a kernel radius of 13 cells on a phone, 20 on a large display, where they were published at 13 to 28. Lenia is built to be free of scale and each creature was tested at both sizes, but a resized creature is a close copy, not the original.</li>
+      <li>Creatures are resized for your screen: a kernel radius of 13 cells on a phone, 20 on a large display, where they were published at 10 to 28. Lenia is built to be free of scale and each creature was tested at both sizes, but a resized creature is a close copy, not the original.</li>
       <li>The dish wraps around: what leaves on one side returns on the other.</li>
       <li>Stirring and feeding are not part of Lenia. Stirring drags the cells with your finger and feeding adds matter. They are a hand in the dish.</li>
-      <li>A mutation nudges the preferred value and its tolerance (&mu; and &sigma;) of every kernel by a few percent. Most mutants dissolve or overgrow, and the app goes back. The ones that hold their shape are true solutions of the rule under new numbers, but nobody has named them and the app does not know if they appear in the literature.</li>
-      <li>A link carries the creature, its numbers and the layout of the dish, not the cells. A mutant is regrown from the published creature under its new numbers, which usually works and sometimes does not.</li>
+      <li>A mutation shifts the preferred value and its tolerance (&mu; and &sigma;) of every kernel by a few percent, sometimes more. The mutant is on trial for 20 units of time. If it dissolves or overgrows, the app goes back. If it holds together it is a true solution of the rule under new numbers, though some fall apart later. Nobody has named these, and the app does not know if they appear in the literature.</li>
+      <li>A link carries the creature, its numbers and the layout of the dish, not the cells. A mutant is grown again: the published creature is seeded, and its numbers are moved slowly to the mutant's. That usually works. When it does not, the app says so and shows the published creature.</li>
       <li>Lenia has no colour. Here brightness is the cell's value, the glow around a body is the neighbourhood sum, and a warm tint marks where cells are growing. The wet look is lighting on the slope of the values.</li>
     </ul>
 

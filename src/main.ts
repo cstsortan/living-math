@@ -42,7 +42,14 @@ let bytes: Uint8Array | null = null;
 /** Goes up whenever the world is replaced, so a look that was on its way is thrown away. */
 let epoch = 0;
 /** A mutation on trial: what to go back to if it does not live. */
-let trial: { rule: Rule; bytes: Uint8Array; until: number; mass: number } | null = null;
+let trial: { rule: Rule; bytes: Uint8Array; until: number; was: Sight } | null = null;
+/**
+ * A mutant that came by link, on its way. A link carries numbers, not cells, and the published
+ * creature dropped straight into a mutant's numbers often dies. So it is seeded under its own
+ * numbers, left to settle, and then eased to the mutant's, the way the mutant got there.
+ */
+let goal: Rule | null = null, settled: Sight | null = null;
+const SETTLE = 6, EASE = 24, PROVE = 16;   // units of the rule's time: left alone, eased, then watched
 /** A line that stays on the label for a while, whatever the creature is doing. */
 let notice: { text: string; until: number } | null = null;
 let emptySince = 0, fullSince = 0;
@@ -58,7 +65,7 @@ function start(rule?: Rule): void {
   dish.pace = slide.pace ?? 2.4;
   dish.start(slide.species, seed, innerWidth, innerHeight, rule, slide.most);
   watcher = new Watcher(dish.w, dish.h, dish.R);
-  epoch++; sight = null; bytes = null; trial = null; emptySince = fullSince = 0;
+  epoch++; sight = null; bytes = null; trial = null; settled = null; emptySince = fullSince = 0;
   look.inks = [...slide.inks, ...WATER].flatMap(rgb);
   document.documentElement.style.setProperty('--pigment', slide.inks[0]);
   for (const el of document.querySelectorAll('#slides .slide')) el.setAttribute('aria-current', String((el as HTMLElement).dataset.id === slide.id));
@@ -68,8 +75,8 @@ function start(rule?: Rule): void {
 
 /** Keep the address bar a link to what is in the dish. */
 function address(): string {
-  const mutated = !sameGenes(dish.rule, { ...ruleOf(slide.species), R: dish.R });
-  const q = new URLSearchParams({ s: slide.id, n: seed.toString(36), ...(mutated ? { g: genes(dish.rule) } : {}) });
+  const rule = goal ?? dish.rule, mutated = !sameGenes(rule, ruleOf(slide.species));
+  const q = new URLSearchParams({ s: slide.id, n: seed.toString(36), ...(mutated ? { g: genes(rule) } : {}) });
   for (const keep of ['gpu']) if (query.has(keep)) q.set(keep, query.get(keep)!);
   history.replaceState(null, '', `${location.pathname}?${q}`);
   q.delete('gpu');
@@ -93,7 +100,7 @@ function doingText(): string {
 const variantText = () => (variant ? `variant ${variant}, never named` : '');
 const numbersText = () => {
   const k = dish.rule.kernels, r = slide.species;
-  return k.length === 1 ? `\u03bc ${k[0].m.toFixed(4)}  \u03c3 ${k[0].s.toFixed(4)}  R ${r.R}  T ${r.T}` : `${k.length} kernels, ${dish.rule.channels} channels  R ${r.R}  T ${r.T}`;
+  return k.length === 1 ? `\u03bc ${k[0].m.toFixed(4)}  \u03c3 ${k[0].s.toFixed(4)}  R ${dish.R}  T ${r.T}` : `${k.length} kernels, ${dish.rule.channels} channels  R ${dish.R}  T ${r.T}`;
 };
 
 function render(): void {
@@ -121,21 +128,61 @@ function lookAt(time: number): void {
   }, () => { looking = false; });
 }
 
+/**
+ * What became of a creature whose numbers changed, judged against how it was before: it lost its
+ * matter, or matter spread through the dish, or neither. The creature being followed is weighed on
+ * its own, so that two others colliding somewhere else do not count against it. At the end of a
+ * trial it must also have kept roughly its size.
+ */
+function fate(was: Sight, is: Sight, over: boolean): 'dissolved' | 'overgrew' | null {
+  if (is.doing === 'overgrowing' || is.mass > (over ? 2.5 : 3.5) * was.mass) return 'overgrew';
+  if (!is.alive || is.body < (over ? 0.45 : 0.3) * was.body) return 'dissolved';
+  return null;
+}
+
+const NOT_TAKEN = 'The mutant from the link did not take. This is the published creature.';
+/** Start over with the published creature, and say why. */
+function reseed(why: string, seconds = 4): void {
+  seed = Math.floor(Math.random() * 36 ** 4); variant = 0; goal = null;
+  ($('mutate') as HTMLButtonElement).disabled = false;
+  start();
+  say(why, seconds);
+}
+
+/** Move the numbers a little further from the published creature's to the linked mutant's. */
+function ease(t: number): void {
+  if (!goal || !sight) return;
+  const k = Math.min(1, Math.max(0, (t - SETTLE) / EASE)), from = ruleOf(slide.species).kernels;
+  if (!k || !settled) { settled = sight; return; }
+  // The same test a mutation on trial has to pass.
+  if (fate(settled, sight, false)) return reseed(NOT_TAKEN, 8);
+  dish.tune({ ...goal, kernels: goal.kernels.map((to, i) => ({ ...to, m: from[i].m + (to.m - from[i].m) * k, s: from[i].s + (to.s - from[i].s) * k })) });
+  if (t < SETTLE + EASE + PROVE) return;
+  goal = null;
+  ($('mutate') as HTMLButtonElement).disabled = false;
+  say('This is the mutant from the link.', 5);
+}
+
 /** Decide what a look means for a mutation on trial, or for an empty dish. */
 function judge(t: number): void {
   if (!sight) return;
+  ease(t);
+  if (!sight) return;       // the dish was seeded again
   if (trial) {
-    const died = !sight.alive || sight.mass < 0.3 * trial.mass, spread = sight.doing === 'overgrowing' || sight.mass > 3.5 * trial.mass;
-    if (died || spread) {
+    const over = t >= trial.until, end = fate(trial.was, sight, over);
+    if (end) {
       dish.tune(trial.rule);
       backend!.write(trial.bytes, true);
+      // What is in the dish again is what was there when the mutation began. The last look, and one
+      // still on its way, show the mutant: a second mutation begun right now must not start from them.
+      bytes = trial.bytes; sight = trial.was; epoch++;
       watcher.forget(); trial = null;
-      say(died ? 'The mutant dissolved. Back to the one that lived.' : 'The mutant overgrew. Back to the one that lived.', 6);
-      track('mutate', { outcome: died ? 'dissolved' : 'overgrew', species: slide.id });
+      say(`The mutant ${end}. Back to the one that lived.`, 6);
+      track('mutate', { outcome: end, species: slide.id });
       ($('mutate') as HTMLButtonElement).disabled = false;
-    } else if (t >= trial.until) {
+    } else if (over) {
       trial = null; variant++;
-      say('It lives. Nobody has named this one.', 6);
+      say('It lives, for now. Nobody has named this one.', 6);
       track('mutate', { outcome: 'lived', species: slide.id });
       ($('mutate') as HTMLButtonElement).disabled = false;
       address();
@@ -147,9 +194,7 @@ function judge(t: number): void {
   emptySince = sight.alive ? 0 : emptySince || time;
   fullSince = full ? fullSince || time : 0;
   if ((emptySince && time - emptySince > 2500) || (fullSince && time - fullSince > 5000)) {
-    seed = Math.floor(Math.random() * 36 ** 4); variant = 0;
-    start();
-    say(full ? 'The dish overgrew. Seeded again.' : 'The dish was empty. Seeded again.', 4);
+    if (goal) reseed(NOT_TAKEN, 8); else reseed(full ? 'The dish overgrew. Seeded again.' : 'The dish was empty. Seeded again.');
   }
 }
 
@@ -170,7 +215,7 @@ function touch(e: PointerEvent, first: boolean): void {
     const pull = Math.min(1, (0.5 * R) / moved);
     backend!.stroke(x, y, dx * pull, dy * pull, 0.55 * R, 0);
   } else if (kind === 'feed' && (first || moved > 0.25 * R)) {
-    backend!.stroke(x, y, 0, 0, 0.2 * R, 0.45);
+    backend!.stroke(x, y, 0, 0, 0.28 * R, 0.7);
   } else if (kind === 'seed' && first) {
     dish.seed(x, y, Math.random() * Math.PI * 2, Math.random() < 0.5);
     watcher.forget();
@@ -194,8 +239,8 @@ for (const input of document.querySelectorAll<HTMLInputElement>('input[name=tool
 // ---- Mutate ----
 
 $('mutate').addEventListener('click', () => {
-  if (trial || !bytes || !sight?.alive) return;
-  trial = { rule: dish.rule, bytes: bytes.slice(), until: now() + 14, mass: sight.mass };
+  if (trial || goal || !bytes || !sight?.alive) return;
+  trial = { rule: dish.rule, bytes: bytes.slice(), until: now() + 20, was: sight };
   dish.tune(mutate(dish.rule, Math.random));
   ($('mutate') as HTMLButtonElement).disabled = true;
   say('Mutated. Watching whether it lives.', 30);
@@ -212,23 +257,26 @@ for (const sheet of Object.values(sheets)) {
 const ABYSS = rgb('#03090d');
 /** A small picture of a creature, drawn from its published cells in its own colours. */
 function thumb(c: HTMLCanvasElement, s: Slide): void {
-  const cells = decodeAll(s.species.cells), size = 168, side = Math.max(cells.w, cells.h) * 1.25;
-  c.width = c.height = size;
-  const ctx = c.getContext('2d')!, image = ctx.createImageData(size, size), inks = s.inks.map(rgb), many = cells.data.length > 1;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const cx = Math.floor((x / size - 0.5) * side + cells.w / 2), cy = Math.floor((y / size - 0.5) * side + cells.h / 2);
-      const v = cx < 0 || cy < 0 || cx >= cells.w || cy >= cells.h ? [0, 0, 0] : cells.data.map((d) => d[cy * cells.w + cx]);
-      const sum = Math.min(1, v.reduce((a, b) => a + b, 0)), i = (y * size + x) * 4;
-      for (let k = 0; k < 3; k++) {
-        const pigment = many ? (v[0] * inks[0][k] + v[1] * inks[1][k] + (v[2] ?? 0) * inks[2][k]) / Math.max(sum, 0.001)
-          : sum < 0.5 ? inks[0][k] + (inks[1][k] - inks[0][k]) * sum * 2 : inks[1][k] + (inks[2][k] - inks[1][k]) * (sum * 2 - 1);
-        image.data[i + k] = 255 * (ABYSS[k] + Math.min(1, sum * 1.6) * pigment);
-      }
-      image.data[i + 3] = 255;
+  const cells = decodeAll(s.species.cells), side = Math.ceil(Math.max(cells.w, cells.h) * 1.3), x0 = Math.floor((side - cells.w) / 2), y0 = Math.floor((side - cells.h) / 2);
+  const small = document.createElement('canvas'), image = new ImageData(side, side), inks = s.inks.map(rgb), many = cells.data.length > 1;
+  for (let i = 0; i < side * side; i++) {
+    const cx = (i % side) - x0, cy = Math.floor(i / side) - y0;
+    const v = cx < 0 || cy < 0 || cx >= cells.w || cy >= cells.h ? [0, 0, 0] : cells.data.map((d) => d[cy * cells.w + cx]);
+    const sum = Math.min(1, v.reduce((a, b) => a + b, 0));
+    for (let k = 0; k < 3; k++) {
+      const pigment = many ? (v[0] * inks[0][k] + v[1] * inks[1][k] + (v[2] ?? 0) * inks[2][k]) / Math.max(sum, 0.001)
+        : sum < 0.5 ? inks[0][k] + (inks[1][k] - inks[0][k]) * sum * 2 : inks[1][k] + (inks[2][k] - inks[1][k]) * (sum * 2 - 1);
+      image.data[i * 4 + k] = 255 * (ABYSS[k] + Math.min(1, sum * 1.6) * pigment);
     }
+    image.data[i * 4 + 3] = 255;
   }
-  ctx.putImageData(image, 0, 0);
+  small.width = small.height = side;
+  small.getContext('2d')!.putImageData(image, 0, 0);
+  // One cell is a few pixels here: let the browser smooth them, as the dish does.
+  c.width = c.height = 168;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(small, 0, 0, 168, 168);
 }
 
 for (const s of SLIDES) {
@@ -240,7 +288,8 @@ for (const s of SLIDES) {
   thumb(picture, s);
   button.append(picture, text); item.append(button); $('slides').append(item);
   button.addEventListener('click', () => {
-    slide = s; variant = 0; seed = Math.floor(Math.random() * 36 ** 4);
+    slide = s; variant = 0; goal = null; seed = Math.floor(Math.random() * 36 ** 4);
+    ($('mutate') as HTMLButtonElement).disabled = false;
     start();
     sheets.box.close();
     track('species', { species: s.id });
@@ -248,35 +297,36 @@ for (const s of SLIDES) {
 }
 $('label').addEventListener('click', () => { sheets.box.showModal(); sheets.box.querySelector<HTMLElement>('[aria-current=true]')?.scrollIntoView({ block: 'center' }); });
 
-/** Draw a curve into one of the two plots of the explanation. */
+/** Draw curves into one of the two plots of the explanation, at the size it has on the page. */
 function plot(c: HTMLCanvasElement, title: string, curves: number[][], lo: number, hi: number, marks: [number, string][]): void {
-  const ctx = c.getContext('2d')!, { width: w, height: h } = c, left = 26, right = w - 18, top = 54, bottom = h - 48;
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#e8ece6'; ctx.font = "italic 600 26px 'Alegreya Variable', serif"; ctx.textBaseline = 'alphabetic'; ctx.fillText(title, left, 36);
-  const zero = bottom - ((0 - lo) / (hi - lo)) * (bottom - top);
-  ctx.strokeStyle = 'rgba(232,236,230,0.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, zero); ctx.lineTo(right, zero); ctx.stroke();
+  const w = c.clientWidth, h = Math.round(w * 0.5), dpr = Math.min(devicePixelRatio, 3), ctx = c.getContext('2d')!;
+  c.width = w * dpr; c.height = h * dpr;
+  ctx.scale(dpr, dpr);
+  const left = 14, right = w - 14, top = 40, bottom = h - 34, y = (v: number) => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+  ctx.fillStyle = '#e8ece6'; ctx.font = "italic 600 19px 'Alegreya Variable', serif"; ctx.fillText(title, left, 26);
+  ctx.strokeStyle = 'rgba(232,236,230,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, y(0)); ctx.lineTo(right, y(0)); ctx.stroke();
   curves.forEach((curve, n) => {
-    ctx.strokeStyle = slide.inks[curves.length > 1 ? n % 3 : 1]; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.globalAlpha = curves.length > 4 ? 0.7 : 1;
+    ctx.strokeStyle = slide.inks[curves.length > 1 ? n % 3 : 1]; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.globalAlpha = curves.length > 4 ? 0.7 : 1;
     ctx.beginPath();
-    curve.forEach((v, i) => { const x = left + (i / (curve.length - 1)) * (right - left), y = bottom - ((v - lo) / (hi - lo)) * (bottom - top); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    curve.forEach((v, i) => { const x = left + (i / (curve.length - 1)) * (right - left); if (i) ctx.lineTo(x, y(v)); else ctx.moveTo(x, y(v)); });
     ctx.stroke();
   });
-  ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(232,236,230,0.85)'; ctx.font = "400 24px 'Alegreya Sans Figures', 'Alegreya Sans', sans-serif";
-  for (const [at, text] of marks) { ctx.textAlign = at < 0.1 ? 'left' : at > 0.9 ? 'right' : 'center'; ctx.fillText(text, left + at * (right - left), h - 14); }
+  ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(232,236,230,0.9)'; ctx.font = "400 16px 'Alegreya Sans Figures', 'Alegreya Sans', sans-serif";
+  for (const [at, text] of marks) { ctx.textAlign = at < 0.5 ? 'left' : 'right'; ctx.fillText(text, left + at * (right - left), h - 11); }
   ctx.textAlign = 'left';
 }
 
 $('how').addEventListener('click', () => {
+  sheets.how.showModal();       // first, so that the plots have a size to be drawn at
+  sheets.how.scrollTop = 0;
   const rule = dish.rule, N = 160, top = Math.max(0.5, ...rule.kernels.map((k) => k.m + 4 * k.s));
   plot($('plot-kernel'), 'Kernel K', rule.kernels.map((k) => Array.from({ length: N }, (_, i) => shell(rule.core, k, 1, (i / (N - 1)) * 0.999))), 0, 1.15,
-    [[0, 'the cell'], [1, `${slide.species.R} cells away`]]);
+    [[0, 'the cell'], [1, `${dish.R} cells away`]]);
   plot($('plot-growth'), 'Growth G', rule.kernels.map((k) => Array.from({ length: N }, (_, i) => 2 * bump(rule.growth, (i / (N - 1)) * top, k.m, k.s) - 1)), -1.2, 1.2,
     [[0, 'sum 0'], [1, `sum ${top.toFixed(2)}`]]);
   $('plot-caption').textContent = rule.kernels.length === 1
     ? `${slide.species.name} as it is in the dish now: preferred sum \u03bc = ${rule.kernels[0].m.toFixed(4)}, tolerance \u03c3 = ${rule.kernels[0].s.toFixed(4)}, ${rule.T} steps per unit of time.`
     : `${slide.species.name} as it is in the dish now: ${rule.kernels.length} kernels over ${rule.channels} kinds of matter, ${rule.T} steps per unit of time.`;
-  sheets.how.showModal();
-  sheets.how.scrollTop = 0;
   track('how');
 });
 
@@ -289,12 +339,14 @@ const SHARE_NOTE = 'The link opens this creature with these numbers, laid out th
 
 $('share').addEventListener('click', async () => {
   $('share-note').textContent = SHARE_NOTE;
+  ($('share-picture') as HTMLButtonElement).disabled = true;     // until the picture is this dish, not the last one
   sheets.share.showModal();
   // As much of the dish as fits a tall picture, centred on the creature being followed; the dish wraps, so any centre works.
   const tall = Math.min(dish.h, (dish.w * CARD.height) / CARD.width), wide = (tall * CARD.width) / CARD.height;
   const centre = sight?.alive ? [sight.x / dish.w, sight.y / dish.h] : [0.5, 0.5];
   const pixels = await backend!.picture(CARD.width, CARD.height, { x: centre[0], y: centre[1], w: wide / dish.w, h: tall / dish.h }, { ...look, grain: 0.02 });
   await paintCard($<HTMLCanvasElement>('card'), pixels, { name: slide.species.name, variant: variantText(), doing: doingText(), numbers: numbersText(), pigment: slide.inks[0] });
+  ($('share-picture') as HTMLButtonElement).disabled = false;
   track('share-open', { species: slide.id });
 });
 $('share-picture').addEventListener('click', async () => {
@@ -313,12 +365,17 @@ $('share-link').addEventListener('click', async () => {
 
 let ratio = Math.min(devicePixelRatio, 2);
 const fit = () => backend!.resize(Math.round(innerWidth * ratio), Math.round(innerHeight * ratio));
-let resizing = 0, shape = `${innerWidth}x${innerHeight}`;
+let resizing = 0, shape = [innerWidth, innerHeight];
 addEventListener('resize', () => {
   fit();
   clearTimeout(resizing);
-  // A new window shape is a new dish; the same creature and numbers go back in.
-  resizing = window.setTimeout(() => { if (shape !== `${innerWidth}x${innerHeight}`) { shape = `${innerWidth}x${innerHeight}`; start(dish.rule); } }, 250);
+  // A new window shape is a new dish; the same creature and numbers go back in. A browser bar
+  // sliding in or out is not a new shape: the picture stretches a little and the dish lives on.
+  resizing = window.setTimeout(() => {
+    if (Math.abs(innerWidth / shape[0] - 1) < 0.12 && Math.abs(innerHeight / shape[1] - 1) < 0.12) return;
+    shape = [innerWidth, innerHeight];
+    start(dish.rule);
+  }, 250);
 });
 
 const state = { fps: 0, slow: 0 };
@@ -339,8 +396,12 @@ function tick(time: number): void {
 }
 
 fit();
-start(query.has('g') ? withGenes({ ...ruleOf(slide.species) }, query.get('g')!) : undefined);
-variant = sameGenes(dish.rule, { ...ruleOf(slide.species), R: dish.R }) ? 0 : 1;
-render();
+const linked = withGenes(ruleOf(slide.species), query.get('g') ?? '');
+if (!sameGenes(linked, ruleOf(slide.species))) {
+  goal = linked; variant = 1;
+  ($('mutate') as HTMLButtonElement).disabled = true;
+  say('Growing into the mutant from the link.', 60);
+}
+start();
 requestAnimationFrame(tick);
 Object.assign(window, { living: { dish, backend, state, get sight() { return sight; }, get slide() { return slide; } } });

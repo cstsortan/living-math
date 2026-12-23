@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { random } from '../src/dish.ts';
+import { Dish, random } from '../src/dish.ts';
+import type { Backend } from '../src/gpu/backend.ts';
 import { genes, mutate, sameGenes, withGenes } from '../src/lenia/mutate.ts';
 import { emptyWorld, place, step, type World } from '../src/lenia/reference.ts';
 import { at, PUBLISHED, ruleOf } from '../src/lenia/species.ts';
@@ -65,4 +66,17 @@ test('mutations are small, and survive a trip through a link', () => {
   for (const junk of ['', 'zzzz', '1-1', genes(mutant).replace(/^[^-]+/, 'zzzzzz'), `${genes(mutant)}.1-1`]) {
     assert.ok(sameGenes(withGenes(rule, junk), rule), junk);
   }
+});
+
+test('a link lays out the same dish: same seed, same cells; another seed, other cells', () => {
+  const laid = (seed: number) => {
+    let bytes: Uint8Array = new Uint8Array(0);
+    const backend = { world() {}, write(b: Uint8Array) { bytes = b; } } as unknown as Backend;
+    new Dish(backend).start(PUBLISHED.orbium, seed, 390, 844);
+    return bytes;
+  };
+  const a = laid(12345);
+  assert.ok(a.some((v) => v > 0), 'nothing was laid out');
+  assert.deepEqual(laid(12345), a);
+  assert.notDeepEqual(laid(54321), a);
 });
